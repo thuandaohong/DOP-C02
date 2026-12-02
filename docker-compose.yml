@@ -1,0 +1,37 @@
+# Chỉ dùng để chạy local. Password ở đây là giá trị dev, không dùng ở AWS.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: shipfast
+      POSTGRES_USER: shipfast
+      POSTGRES_PASSWORD: shipfast_local
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shipfast -d shipfast"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  api:
+    build:
+      context: ./app
+      target: runtime
+      args:
+        APP_VERSION: local
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: shipfast
+      DB_USER: shipfast
+      DB_PASSWORD: shipfast_local
+      LOG_LEVEL: INFO
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
