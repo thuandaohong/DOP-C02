@@ -104,6 +104,7 @@ devops/
 - **Xong khi:** chạy `docker compose up` rồi `curl /health` trả về OK.
 
 ### B2 · Organizations + truy cập
+- **Hướng dẫn từng bước:** [labs/B02-organizations.md](labs/B02-organizations.md)
 - **Làm:**
   - Bật Organizations ở account management.
   - Tạo OU `Workloads/Dev` và `Workloads/Prod`, mỗi OU một account.
@@ -219,6 +220,7 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
   - `main.yaml` gọi `network`, `ecs` (cluster + service Fargate + task definition), `alb`, `rds`.
   - Đóng gói bằng `aws cloudformation package` → S3, rồi `deploy`.
   - Đẩy image tay lên ECR để service chạy được.
+- **Thêm (exam guide 2.1):** viết lại stack nhỏ nhất (ECR repo) bằng **CDK** (Python), chạy `cdk synth` để thấy CDK sinh ra CloudFormation, rồi `cdk deploy` / `cdk destroy`.
 - **Nhớ cho đề:** **nested stack (tái sử dụng component) vs cross-stack reference (chia sẻ giữa các team/vòng đời)**; `TemplateURL`.
 
 ### B5 · CFN nâng cao (phần đề hay hỏi)
@@ -244,6 +246,7 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
   - Secrets Manager giữ DB credentials, tạo bằng CFN (`GenerateSecretString`, `SecretTargetAttachment`).
   - **Dynamic reference** `{{resolve:secretsmanager:...}}` và `{{resolve:ssm:...}}`.
   - Task definition ECS dùng `secrets:` để inject.
+- **Thêm (exam guide 2.1):** **AppConfig**: tạo feature flag `enable_new_listing` cho ShipFast, deploy dần (strategy linear) và gắn alarm để tự rollback.
 - **Nhớ cho đề:** Parameter Store (rẻ, không tự rotate, gói advanced có TTL policy) **vs** Secrets Manager (có rotation, cross-account qua resource policy); `ssm-secure` không dùng được ở mọi resource property.
 - **Kiểm tra Phase 1:** làm 20 câu Domain 2 trên Tutorials Dojo (bộ topic-based), ghi điểm vào bảng tiến độ.
 
@@ -272,6 +275,7 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
 
 ### B11 · Test stage + manual approval
 - **Làm:** thêm stage `Test` (CodeBuild chạy integration test vào ALB dev), stage `Approval` (manual approval kèm SNS email + URL review), action song song (lint ‖ unit test).
+- **Thêm (exam guide 1.2):** **load test** nhỏ: CodeBuild chạy k6 hoặc Locust vào ALB dev, fail stage nếu p95 latency vượt ngưỡng (dùng exit code).
 - **Nhớ cho đề:** approval hết hạn sau **7 ngày**; dùng Lambda invoke action cho các bước custom.
 
 ### B12 · Cross-account deploy dev → prod
@@ -288,6 +292,7 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
   - ASG nhỏ (t4g.micro × 2) cài CodeDeploy agent (qua SSM Distributor hoặc user data).
   - `appspec.yml` cho EC2 với scripts ở từng hook.
   - Thử `OneAtATime`, `HalfAtATime`, rồi **blue/green với ASG** (copy ASG).
+- **Thêm (exam guide 1.4, 2.3 – hybrid):** đăng ký một VM local (Docker hoặc Multipass) làm **managed node** qua **SSM hybrid activation**, rồi CodeDeploy lên nó như một máy **on-premises**.
 - **Nhớ cho đề:** thứ tự hook EC2 `ApplicationStop → DownloadBundle → BeforeInstall → Install → AfterInstall → ApplicationStart → ValidateService` (thêm Block / AllowTraffic khi có LB); lỗi hay gặp: agent chưa chạy, IAM instance profile thiếu quyền đọc S3; ASG scale-out **giữa lúc deploy** khiến instance mới chạy bản cũ.
 
 ### B14 · SAM + Lambda canary
@@ -305,6 +310,7 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
   - ALB health check, deregistration delay.
   - RDS bật Multi-AZ rồi **ép failover** (`reboot --force-failover`), đo downtime.
   - Thêm read replica, snapshot copy sang region khác.
+- **Thêm (exam guide 4.3):** **RDS storage auto scaling**; **ECS capacity provider** (khái niệm, vì ShipFast chạy Fargate); alarm `StatusCheckFailed_System` → **EC2 automatic recovery** cho một instance lẻ.
 - **Nhớ cho đề:** Multi-AZ instance (standby không đọc được) **vs** Multi-AZ cluster (2 standby đọc được) **vs** read replica; Aurora Global Database (RPO ~1s); DynamoDB global tables.
 
 ### B16 · Route 53 + DR + AWS Backup
@@ -357,6 +363,7 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
   - **Organization trail** → S3 ở account log, bật **log file validation**, mã hoá KMS.
   - Subscription filter của CloudWatch Logs → **Firehose** → S3 trung tâm (cross-account destination).
   - Query bằng **Athena**.
+- **Thêm (exam guide 4.1, 4.2):** **CloudWatch metric streams** → Firehose → S3; so sánh subscription filter đích **Kinesis Data Streams** (real-time, nhiều consumer, đọc lại được) với **Firehose** (đổ thẳng S3 / OpenSearch, có buffer) và **OpenSearch** (search / dashboard log).
 - **Nhớ cho đề:** CloudTrail Lake; management events vs data events; trail đẩy sang CloudWatch Logs + metric filter để cảnh báo khi có `ConsoleLogin` của root.
 
 ### B22 · X-Ray / tracing (có thể rút gọn)
@@ -412,7 +419,7 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
 
 ### B28 · SCP / RCP + Control Tower + Service Catalog
 - **Làm:**
-  - SCP: chặn region ngoài `ap-southeast-1`, cấm tắt CloudTrail / GuardDuty, cấm rời Organization.
+  - SCP: chặn region ngoài `us-east-1` (nhớ loại trừ các service global như IAM, Organizations, Route 53, CloudFront, Support), cấm tắt CloudTrail / GuardDuty, cấm rời Organization.
   - Tag policy.
   - Service Catalog: portfolio + product (template ShipFast env) + launch constraint, share cho OU.
   - Control Tower: **đọc / xem demo là đủ**, vì dựng trên Organizations có sẵn rất phiền và khó gỡ. Nếu muốn làm thì nên dùng một Organization riêng.
@@ -447,6 +454,8 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
 - Một lệnh `scripts/deploy.sh` dựng: baseline (StackSets) → network / ECS / ALB / RDS → pipeline cross-account → monitoring → remediation → Config rules. Mọi thứ là CloudFormation / SAM.
 
 ### B33 · Game day
+- **Thêm (exam guide 3.3):** dùng **AWS FIS** để gây lỗi (stop ECS task, ép failover RDS, CPU stress EC2) thay vì làm tay; chạy **Resilience Hub** đánh giá ShipFast theo RTO / RPO mục tiêu.
+
 Checklist cần pass:
 - [ ] Push code → pipeline chạy → blue/green lên dev → approval → prod
 - [ ] Deploy bản lỗi → alarm → **tự rollback**
