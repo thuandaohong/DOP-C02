@@ -77,14 +77,15 @@ rm -f terraform.tfstate terraform.tfstate.backup tfplan
 cd ~/Documents/devops/terraform/envs/dev
 terraform init                         # lần này kết nối backend S3
 
-# Chỉ dựng phần mạng: ALB/ASG/RDS phải chờ có image ở A3
-T="-target=module.vpc -target=aws_ssm_parameter.active_color \
- -target=aws_security_group.alb -target=aws_security_group.app -target=aws_security_group.db \
- -target=aws_vpc_security_group_ingress_rule.alb_http -target=aws_vpc_security_group_ingress_rule.alb_https \
- -target=aws_vpc_security_group_egress_rule.alb_to_app -target=aws_vpc_security_group_ingress_rule.app_from_alb \
- -target=aws_vpc_security_group_egress_rule.app_all -target=aws_vpc_security_group_ingress_rule.db_from_app"
+# Chỉ dựng phần mạng: ALB/ASG/RDS phải chờ có image ở A3.
+# Dùng MẢNG (T=(...) + "${T[@]}"): zsh KHÔNG tự tách biến chuỗi "$T" thành nhiều tham số.
+T=(-target=module.vpc -target=aws_ssm_parameter.active_color
+   -target=aws_security_group.alb -target=aws_security_group.app -target=aws_security_group.db
+   -target=aws_vpc_security_group_ingress_rule.alb_http -target=aws_vpc_security_group_ingress_rule.alb_https
+   -target=aws_vpc_security_group_egress_rule.alb_to_app -target=aws_vpc_security_group_ingress_rule.app_from_alb
+   -target=aws_vpc_security_group_egress_rule.app_all -target=aws_vpc_security_group_ingress_rule.db_from_app)
 
-terraform plan $T -out=tfplan          # ⏸ đọc plan
+terraform plan "${T[@]}" -out=tfplan          # ⏸ đọc plan
 terraform apply tfplan                 # NAT mất 1–2 phút
 ```
 
@@ -95,7 +96,7 @@ terraform apply tfplan                 # NAT mất 1–2 phút
 | 3 | Route (lệnh dưới) | `rt-public`: `0.0.0.0/0 → igw-…`; `rt-app-*`: `0.0.0.0/0 → nat-…` + `pl-… → vpce-…`; `rt-db`: **không có** `0.0.0.0/0` |
 | 4 | **EC2 → Security Groups → `shipfast-dev-db-sg` → Inbound** | Nguồn là `sg-…` (app-sg), không phải CIDR |
 | 5 | Default SG của VPC | Inbound và outbound **trống** |
-| 6 | `terraform plan $T -var single_nat_gateway=false` (**không apply**) | Thêm 1 EIP + 1 NAT ở AZ thứ 2, **sửa** route `rt-app-us-east-1b`; không xoá gì |
+| 6 | `terraform plan "${T[@]}" -var single_nat_gateway=false` (**không apply**) | Thêm 1 EIP + 1 NAT ở AZ thứ 2, **sửa** route `rt-app-us-east-1b`; không xoá gì |
 
 ```bash
 VPC=$(terraform output -raw vpc_id)
@@ -106,7 +107,7 @@ aws ec2 describe-route-tables --filters Name=vpc-id,Values=$VPC \
 
 **Dọn dẹp A2 (bắt buộc):**
 ```bash
-terraform destroy $T                   # gõ yes
+terraform destroy "${T[@]}"                   # gõ yes
 aws ec2 describe-nat-gateways --filter Name=state,Values=available --query 'NatGateways[].NatGatewayId' --output text   # → trống
 rm -f tfplan
 ```
