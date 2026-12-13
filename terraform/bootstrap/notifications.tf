@@ -25,8 +25,19 @@ resource "aws_sns_topic" "alerts" {
 # Topic policy thay cho policy mặc định → phải tự khai cả quyền của chủ account
 data "aws_iam_policy_document" "alerts_topic" {
   statement {
-    sid       = "AccountOwner"
-    actions   = ["SNS:*"]
+    sid = "AccountOwner"
+    # Topic policy KHÔNG nhận wildcard "SNS:*" → lỗi "Policy statement action out
+    # of service scope". Phải liệt kê đúng các action của policy mặc định SNS.
+    actions = [
+      "SNS:GetTopicAttributes",
+      "SNS:SetTopicAttributes",
+      "SNS:AddPermission",
+      "SNS:RemovePermission",
+      "SNS:DeleteTopic",
+      "SNS:Subscribe",
+      "SNS:ListSubscriptionsByTopic",
+      "SNS:Publish",
+    ]
     resources = [aws_sns_topic.alerts.arn]
 
     principals {
