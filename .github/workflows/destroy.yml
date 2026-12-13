@@ -1,0 +1,50 @@
+# =============================================================================
+# destroy.yml — Tắt toàn bộ envs/dev bằng một nút bấm (A6)
+# -----------------------------------------------------------------------------
+# Actions → destroy → Run workflow → gõ "destroy-dev" → duyệt (environment dev)
+# Logic ở scripts/teardown.sh (chạy được cả từ laptop).
+# =============================================================================
+name: destroy
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Gõ destroy-dev để xác nhận"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# CÙNG group với terraform.yml: destroy không bao giờ chạy song song với apply
+# (hai bên cùng đụng một state, một hạ tầng).
+concurrency:
+  group: terraform-dev
+  cancel-in-progress: false
+
+jobs:
+  destroy:
+    # Gõ sai → job bị skip (xám), không có gì bị xoá
+    if: inputs.confirm == 'destroy-dev'
+    runs-on: ubuntu-24.04
+    environment: dev # vẫn phải bấm duyệt; sub OIDC = environment:dev → role apply
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.x"
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Teardown
+        run: scripts/teardown.sh --yes

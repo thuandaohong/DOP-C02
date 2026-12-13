@@ -78,3 +78,41 @@ variable "initial_image_tag" {
     error_message = "initial_image_tag phải là git SHA (7–40 ký tự hex), không dùng 'latest'."
   }
 }
+
+# ---------- A6: hardening + observability ----------
+
+variable "owner" {
+  description = "Người chịu trách nhiệm (tag Owner)"
+  type        = string
+  default     = "thuandaohong"
+}
+
+variable "cost_center" {
+  description = "Trung tâm chi phí (tag CostCenter)"
+  type        = string
+  default     = "devops-study"
+}
+
+variable "db_backup_retention_days" {
+  description = "Số ngày giữ automated backup (PITR). Backup storage miễn phí tới đúng dung lượng DB"
+  type        = number
+  default     = 7
+}
+
+variable "db_deletion_protection" {
+  description = "true = không xoá được DB, kể cả bằng terraform destroy (teardown.sh tự tắt trước)"
+  type        = bool
+  default     = true
+}
+
+variable "enable_waf" {
+  description = "Bật WAF cho ALB (~$0,011/giờ). Bật để thí nghiệm rồi tắt"
+  type        = bool
+  default     = false
+}
+
+variable "waf_rate_limit" {
+  description = "Số request tối đa / 5 phút / IP trước khi WAF chặn"
+  type        = number
+  default     = 1000 # cao hơn traffic giả của bluegreen.sh (~600 / 5 phút)
+}

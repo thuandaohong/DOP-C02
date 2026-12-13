@@ -16,6 +16,10 @@ provider "aws" {
       Env       = var.env
       ManagedBy = "terraform"
       Repo      = "DOP-C02"
+      # A6: lọc chi phí theo tag (phải "Activate" ở Billing → Cost allocation tags
+      # của account management, hiệu lực sau ~24h)
+      Owner      = var.owner
+      CostCenter = var.cost_center
     }
   }
 }

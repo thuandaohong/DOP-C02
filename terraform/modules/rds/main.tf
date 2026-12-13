@@ -54,10 +54,15 @@ resource "aws_db_instance" "this" {
   auto_minor_version_upgrade = true # vá bảo mật minor tự động trong maintenance window
   deletion_protection        = var.deletion_protection
 
-  # Lab: xoá DB không cần snapshot cuối.
-  # Production: skip_final_snapshot = false + final_snapshot_identifier = "..."
-  # (tương đương DeletionPolicy: Snapshot của CloudFormation — B5)
-  skip_final_snapshot = true
+  # Snapshot cuối khi xoá DB (tương đương DeletionPolicy: Snapshot của CloudFormation — B5).
+  # Lab: bỏ qua. Production: false → RDS chụp snapshot tên dưới đây trước khi xoá
+  # (snapshot tay giữ tới khi tự xoá; trùng tên lần sau thì xoá thất bại).
+  skip_final_snapshot       = var.skip_final_snapshot
+  final_snapshot_identifier = var.skip_final_snapshot ? null : "${var.name_prefix}-postgres-final"
+  copy_tags_to_snapshot     = true # snapshot mang tag → lọc chi phí theo project được
+
+  # A6: log Postgres (lỗi, query chậm...) → CloudWatch Logs /aws/rds/instance/<id>/postgresql
+  enabled_cloudwatch_logs_exports = ["postgresql"]
 
   # Lab: áp thay đổi (đổi instance class...) ngay lập tức.
   # Production thường để false → thay đổi chờ maintenance window, tránh restart giờ cao điểm.

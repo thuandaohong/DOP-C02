@@ -89,3 +89,14 @@ output "alarm_names" {
   description = "Alarm mà scripts/bluegreen.sh theo dõi khi deploy"
   value       = module.alb.alarm_names
 }
+
+# ---------- A6 ----------
+
+output "dashboard_url" {
+  description = "Dashboard CloudWatch: traffic từng màu, 5xx, latency, RAM, RDS"
+  value       = module.monitoring.dashboard_url
+}
+
+output "composite_alarm_name" {
+  value = module.monitoring.composite_alarm_name
+}

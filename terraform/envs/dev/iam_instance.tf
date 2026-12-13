@@ -83,3 +83,11 @@ resource "aws_iam_instance_profile" "app" {
   name = "${local.name_prefix}-app"
   role = aws_iam_role.app_instance.name
 }
+
+# --- A6: CloudWatch Agent ------------------------------------------------------
+# cloudwatch:PutMetricData, logs:*, và ssm:GetParameter trên parameter tên
+# "AmazonCloudWatch-*" (đó là lý do tên parameter config bắt buộc có tiền tố này).
+resource "aws_iam_role_policy_attachment" "cw_agent" {
+  role       = aws_iam_role.app_instance.name
+  policy_arn = "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
+}

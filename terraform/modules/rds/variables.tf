@@ -63,6 +63,12 @@ variable "backup_retention_days" {
   default     = 1
 }
 
+variable "skip_final_snapshot" {
+  description = "false = khi xoá DB, RDS chụp snapshot cuối (production). Lab: true"
+  type        = bool
+  default     = true
+}
+
 variable "deletion_protection" {
   description = "Production: true. Lab: false để destroy được"
   type        = bool

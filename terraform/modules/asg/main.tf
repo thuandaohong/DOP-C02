@@ -12,8 +12,16 @@ data "aws_ssm_parameter" "al2023_arm64" {
   name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64"
 }
 
+# A6: đọc default_tags của provider (Project, Env, Owner, CostCenter...).
+# default_tags chỉ gắn lên tài nguyên TERRAFORM tạo (launch template, ASG...);
+# EC2/EBS do ASG tạo ra thì KHÔNG tự có → phải ghép vào tag_specifications.
+data "aws_default_tags" "this" {}
+
 locals {
   name = "${var.name_prefix}-${var.color}" # shipfast-dev-blue
+
+  # Tag cho EC2 + EBS: tag mặc định + Name/Color riêng của màu
+  instance_tags = merge(data.aws_default_tags.this.tags, { Name = local.name, Color = var.color })
 }
 
 resource "aws_launch_template" "this" {
@@ -61,16 +69,16 @@ resource "aws_launch_template" "this" {
     }
   )))
 
-  # Tag gắn lên EC2 và EBS do template tạo ra (default_tags của provider
-  # KHÔNG tự lan xuống EC2 do ASG tạo — phải khai báo ở đây hoặc trong ASG)
+  # Tag gắn lên EC2 và EBS do template tạo ra (A6: gồm cả default_tags,
+  # để lọc chi phí theo Project/Owner/CostCenter và để teardown.sh tìm máy sót)
   tag_specifications {
     resource_type = "instance"
-    tags          = { Name = local.name, Color = var.color }
+    tags          = local.instance_tags
   }
 
   tag_specifications {
     resource_type = "volume"
-    tags          = { Name = local.name, Color = var.color }
+    tags          = local.instance_tags
   }
 
   # Mỗi lần sửa template → version mới, và đặt luôn làm "default"

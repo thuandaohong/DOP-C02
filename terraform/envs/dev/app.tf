@@ -51,6 +51,10 @@ module "rds" {
   name_prefix       = local.name_prefix
   db_subnet_ids     = module.vpc.db_subnet_ids
   security_group_id = aws_security_group.db.id
+
+  # A6: PITR 7 ngày + chống xoá nhầm (scripts/teardown.sh tự tắt trước khi destroy)
+  backup_retention_days = var.db_backup_retention_days
+  deletion_protection   = var.db_deletion_protection
 }
 
 # -----------------------------------------------------------------------------
@@ -81,6 +85,8 @@ module "asg" {
     db_name         = module.rds.db_name
     db_secret_arn   = module.rds.master_secret_arn
     log_group       = aws_cloudwatch_log_group.app.name
+
+    cw_agent_config_param = aws_ssm_parameter.cw_agent_config.name # A6 (monitoring.tf)
   }
 
   # EC2 boot mà role CHƯA có quyền (IAM lan truyền chậm vài giây) → user data lỗi.
@@ -90,5 +96,6 @@ module "asg" {
     aws_iam_role_policy.app_instance,
     aws_iam_role_policy_attachment.ssm_core,
     aws_iam_role_policy_attachment.ecr_pull,
+    aws_iam_role_policy_attachment.cw_agent, # A6
   ]
 }

@@ -34,3 +34,22 @@ variable "github_environment" {
   type        = string
   default     = "dev"
 }
+
+# ---------- A6: cảnh báo + ngân sách ----------
+
+variable "alert_email" {
+  description = "Email nhận cảnh báo. Đặt trong local.auto.tfvars (đã gitignore) — KHÔNG commit (repo public)"
+  type        = string
+  sensitive   = true # plan/apply in "(sensitive value)" thay vì địa chỉ thật
+
+  validation {
+    condition     = can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", var.alert_email))
+    error_message = "alert_email không đúng định dạng email."
+  }
+}
+
+variable "monthly_budget_usd" {
+  description = "Ngân sách mỗi tháng cho account dev (USD)"
+  type        = number
+  default     = 20
+}

@@ -37,3 +37,10 @@ output "gha_ecr_push_role_arn" {
   description = "Role cho job CI push image (nhánh main) — dán vào repo variable AWS_ECR_PUSH_ROLE_ARN"
   value       = aws_iam_role.gha_ecr_push.arn
 }
+
+# ---------- A6 ----------
+
+output "alerts_topic_arn" {
+  description = "SNS topic nhận cảnh báo — envs/dev tìm theo tên shipfast-alerts"
+  value       = aws_sns_topic.alerts.arn
+}

@@ -194,13 +194,16 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
 - **Xong khi:** đổi code (ví dụ sửa message ở `/version`) → merge → tự deploy không downtime (chạy `while true; curl` trong lúc deploy, không thấy lỗi). Deploy một bản cố tình trả 500 → tự rollback.
 
 ### A6 · Hardening + observability + dọn dẹp
+- **Hướng dẫn từng bước:** [labs/A06-hardening-observability.md](labs/A06-hardening-observability.md)
 - **Làm:**
-  - `modules/monitoring`: CloudWatch Agent đẩy log container lên CloudWatch Logs; SNS topic + email, nối vào alarm 5xx/unhealthy đã tạo ở A5 (biến `alarm_actions`); thêm alarm `TargetResponseTime`, alarm RDS (CPU, free storage).
-  - Tagging chuẩn qua `default_tags` (Project, Env, Owner, CostCenter).
-  - RDS: backup 7 ngày, deletion protection (biến tắt được cho lab), mã hoá.
-  - ALB: `drop_invalid_header_fields`, chỉ cho TLS 1.2 trở lên (nếu có HTTPS). Có thể gắn thêm WAF managed rules.
-  - `destroy.yml` (chạy tay, có xác nhận) + `scripts/teardown.sh`.
-  - README: sơ đồ, cách deploy và rollback (runbook).
+  - `bootstrap`: SNS topic `shipfast-alerts` + email (xác nhận 1 lần; email để trong `local.auto.tfvars` đã gitignore vì repo public) + budget dev $20.
+  - `modules/monitoring`: alarm ứng dụng (latency p90, ELB 5xx, app errors từ **metric filter**, 5xx từng màu của A5) gộp bằng **composite alarm** → 1 email; alarm hạ tầng (RDS CPU/storage, RAM từng ASG) gửi thẳng; **EventBridge** bắt ASG launch/terminate lỗi; **dashboard** thấy traffic chuyển màu.
+  - **CloudWatch Agent** trên EC2 (RAM, % đĩa), config ở SSM Parameter Store. Log container đã lên CloudWatch từ A3 (driver `awslogs`).
+  - Tagging chuẩn qua `default_tags` (+ Owner, CostCenter), lan xuống EC2 do ASG tạo.
+  - RDS: backup 7 ngày (PITR), deletion protection (bật mặc định, teardown tự tắt), export log Postgres.
+  - **WAF** trên ALB (managed rules + rate limit), bật/tắt bằng biến `enable_waf`. TLS 1.2+/HTTPS chỉ đọc hiểu (chưa có domain).
+  - `destroy.yml` (chạy tay, có xác nhận) + `scripts/teardown.sh` (kiểm tra sót tài nguyên tốn tiền).
+  - README: runbook (deploy, rollback, xử lý từng loại email cảnh báo).
 - **Tổng kết (ghi vào `notes/A6.md`):** viết bảng so sánh để dùng ở Phase 1–2:
 
 | Việc ở 0a | Tương đương AWS-native (trong đề) | Học ở |

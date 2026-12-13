@@ -20,6 +20,14 @@ COLOR="${color}"
 dnf install -y docker jq
 systemctl enable --now docker
 
+# --- 0b) CloudWatch Agent (A6): RAM + % đĩa ---------------------------------
+# EC2 mặc định KHÔNG gửi 2 metric này (nằm trong OS, hypervisor không thấy).
+# Config lấy từ SSM Parameter (Terraform quản lý) → sửa config không cần sửa AMI.
+# -a fetch-config: nạp config · -m ec2: chạy trên EC2 · -s: khởi động lại agent
+dnf install -y amazon-cloudwatch-agent
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+  -a fetch-config -m ec2 -s -c "ssm:${cw_agent_config_param}"
+
 # --- 1) Tag image của màu này ------------------------------------------------
 # Workflow deploy (A5) ghi tag mới vào parameter này TRƯỚC khi scale màu lên,
 # nên EC2 mới boot luôn chạy đúng phiên bản.

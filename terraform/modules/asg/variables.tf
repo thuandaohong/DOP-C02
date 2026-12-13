@@ -79,5 +79,7 @@ variable "user_data_vars" {
     db_name         = string
     db_secret_arn   = string
     log_group       = string
+    # A6: tên SSM parameter chứa config CloudWatch Agent (AmazonCloudWatch-...)
+    cw_agent_config_param = string
   })
 }
