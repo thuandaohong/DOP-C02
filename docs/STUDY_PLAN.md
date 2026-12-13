@@ -170,12 +170,14 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
 - **Xong khi:** `curl http://<alb-dns>/health` trả OK; vào được EC2 bằng `aws ssm start-session`; app ghi và đọc được dữ liệu từ RDS.
 
 ### A4 · GitHub Actions: CI + Terraform pipeline
+- **Hướng dẫn từng bước:** [labs/A04-github-actions.md](labs/A04-github-actions.md)
 - **Làm:**
-  - `ci.yml` (chạy khi mở PR hoặc push): lint (ruff), pytest, `docker build`, quét image bằng **Trivy**. Khi merge vào `main`: dùng OIDC (`aws-actions/configure-aws-credentials`), push image lên ECR với tag là **git SHA**.
+  - Thêm role OIDC thứ 3 `gha-shipfast-ecr-push` (trust `ref:refs/heads/main`, chỉ push repo `shipfast`) ở bootstrap.
+  - `ci.yml` (chạy khi mở PR hoặc push): lint (ruff), pytest, `docker build` arm64 trên runner `ubuntu-24.04-arm`, quét image bằng **Trivy**. Khi merge vào `main`: dùng OIDC (`aws-actions/configure-aws-credentials`), push image lên ECR với tag là **git SHA**.
   - `terraform.yml`:
     - Khi mở PR có thay đổi `terraform/**`: chạy `fmt -check`, `validate`, **tflint**, **checkov / tfsec**, rồi `plan` và comment kết quả plan vào PR.
     - Khi merge: `apply`, chạy trong GitHub **environment `dev`** (có required reviewer = bạn, tương đương manual approval).
-  - Branch protection cho `main`: bắt buộc PR + CI phải xanh.
+  - Ruleset bảo vệ `main`: cấm push thẳng và force push, bắt buộc đi qua PR (không bắt buộc status check vì workflow có `paths:`, xem hướng dẫn 4.3).
 - **Nhớ:** tách **CI** (build artifact) khỏi **CD** (deploy); dùng `concurrency` để tránh 2 lần apply chạy cùng lúc; artifact bất biến (cùng một image SHA chạy ở mọi môi trường).
 
 ### A5 · Blue/green deploy tự làm

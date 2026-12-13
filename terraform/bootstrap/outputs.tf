@@ -30,3 +30,10 @@ output "ecr_repository_url" {
   description = "URL repo ECR, dạng <account>.dkr.ecr.<region>.amazonaws.com/shipfast"
   value       = aws_ecr_repository.app.repository_url
 }
+
+# ---------- A4 ----------
+
+output "gha_ecr_push_role_arn" {
+  description = "Role cho job CI push image (nhánh main) — dán vào repo variable AWS_ECR_PUSH_ROLE_ARN"
+  value       = aws_iam_role.gha_ecr_push.arn
+}

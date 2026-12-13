@@ -1,0 +1,135 @@
+# =============================================================================
+# ci.yml — CI cho app ShipFast (A4)
+# -----------------------------------------------------------------------------
+#   Pull request : test (ruff + pytest) → image (build arm64 + Trivy)      — KHÔNG push
+#   Push main    : test → image → push ECR shipfast:<sha7>                 — artifact bất biến
+#
+# Chỉ chạy khi sửa app/ hoặc chính file này (paths). PR chỉ sửa docs/terraform → bỏ qua.
+# Credential AWS: OIDC → role gha-shipfast-ecr-push (trust chỉ ref:refs/heads/main).
+# =============================================================================
+name: ci
+
+on:
+  pull_request:
+    paths: ["app/**", ".github/workflows/ci.yml"]
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/ci.yml"]
+  workflow_dispatch: {} # nút "Run workflow" ở tab Actions
+
+# Quyền mặc định của GITHUB_TOKEN cho MỌI job: chỉ đọc code.
+# Job nào cần thêm thì tự khai báo `permissions:` (ghi đè hoàn toàn khối này).
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # PR: push commit mới → huỷ lần chạy cũ (kết quả cũ vô nghĩa).
+  # main: KHÔNG huỷ — có thể đang push image dở.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  ECR_REPOSITORY: shipfast
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Job 1: lint + unit test, chạy Python trực tiếp trên runner (nhanh, log rõ)
+  # ---------------------------------------------------------------------------
+  test:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: app # mọi `run:` trong job này chạy ở app/
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12" # khớp base image python:3.12-slim
+          cache: pip # cache thư mục pip theo hash các file requirements
+          cache-dependency-path: app/requirements*.txt
+
+      - name: Cài dependency (kèm dev tools)
+        run: pip install -r requirements-dev.txt
+
+      - name: ruff lint
+        run: ruff check src tests
+
+      - name: ruff format
+        run: ruff format --check src tests
+
+      - name: pytest
+        run: pytest -q
+
+  # ---------------------------------------------------------------------------
+  # Job 2: build image arm64 → quét → (main) push
+  # Build MỘT lần, quét ĐÚNG image đó, push ĐÚNG image đó.
+  # ---------------------------------------------------------------------------
+  image:
+    needs: test # test đỏ → job này không chạy
+    # Runner arm64 native (miễn phí cho repo public) → image arm64 khớp EC2 t4g,
+    # không cần QEMU giả lập. Repo private: đổi sang ubuntu-24.04 + docker/setup-qemu-action.
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      id-token: write # cho phép xin JWT OIDC (chỉ thực sự dùng ở các step trên main)
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tính tag = 7 ký tự đầu git SHA
+        # ${GITHUB_SHA::7}: cú pháp bash cắt chuỗi. Ghi vào GITHUB_ENV → các step sau có $TAG
+        run: echo "TAG=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image (chưa push)
+        uses: docker/build-push-action@v6
+        with:
+          context: app
+          target: runtime # bỏ qua stage test của Dockerfile (job test đã chạy rồi)
+          platforms: linux/arm64
+          build-args: APP_VERSION=${{ env.TAG }} # /version trả về SHA này
+          tags: ${{ env.ECR_REPOSITORY }}:${{ env.TAG }}
+          load: true # nạp vào docker local để Trivy quét và để push đúng image này
+          # Cache layer qua GitHub Actions cache → lần sau chỉ build lại layer đổi
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Quét lỗ hổng bằng Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.ECR_REPOSITORY }}:${{ env.TAG }}
+          severity: CRITICAL # chỉ chặn mức nghiêm trọng nhất; HIGH để xem dần
+          ignore-unfixed: true # CVE chưa có bản vá thì không sửa được → không chặn
+          exit-code: "1" # có phát hiện → step fail → không push
+
+      # ------------------- Từ đây chỉ chạy khi push lên main -------------------
+
+      - name: Lấy credential AWS qua OIDC
+        if: github.ref == 'refs/heads/main'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ECR_PUSH_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Đăng nhập ECR
+        if: github.ref == 'refs/heads/main'
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Push image (bỏ qua nếu tag đã có — repo IMMUTABLE)
+        if: github.ref == 'refs/heads/main'
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }} # <account>.dkr.ecr.us-east-1.amazonaws.com
+        run: |
+          # Re-run job trên cùng commit → tag đã tồn tại → push sẽ lỗi "tag immutable".
+          # Kiểm tra trước để re-run an toàn (idempotent).
+          if aws ecr describe-images --repository-name "$ECR_REPOSITORY" \
+               --image-ids imageTag="$TAG" >/dev/null 2>&1; then
+            echo "Image $TAG đã tồn tại, bỏ qua push"
+          else
+            docker tag "$ECR_REPOSITORY:$TAG" "$REGISTRY/$ECR_REPOSITORY:$TAG"
+            docker push "$REGISTRY/$ECR_REPOSITORY:$TAG"
+          fi
+          # Hiện URI image ở trang Summary của run
+          echo "### Image: \`$REGISTRY/$ECR_REPOSITORY:$TAG\`" >> "$GITHUB_STEP_SUMMARY"

@@ -17,10 +17,10 @@
 # ⚠️ Trust policy BẮT BUỘC giới hạn `sub`. Để `repo:*` thì MỌI repo trên GitHub
 #    đều assume được role của bạn.
 #
-# Hai role theo least privilege:
-#   gha-shipfast-dev-plan  ← PR (code chưa review) → chỉ ĐỌC
-#   gha-shipfast-dev-apply ← environment "dev" (có thể bắt người duyệt) → ghi
-# Role push image ECR cho nhánh main sẽ thêm ở A4.
+# Ba role theo least privilege — mỗi NGỮ CẢNH (sub) một role:
+#   gha-shipfast-dev-plan  ← PR (code chưa review)          → chỉ ĐỌC
+#   gha-shipfast-dev-apply ← environment "dev" (có người duyệt) → Admin
+#   gha-shipfast-ecr-push  ← push lên main (A4)             → chỉ push repo shipfast
 # =============================================================================
 
 locals {
@@ -30,6 +30,7 @@ locals {
   # Giá trị sub được phép cho từng role.
   sub_pull_request = "repo:${var.github_repo}:pull_request"
   sub_environment  = "repo:${var.github_repo}:environment:${var.github_environment}"
+  sub_main_branch  = "repo:${var.github_repo}:ref:refs/heads/main"
 }
 
 # -----------------------------------------------------------------------------
@@ -164,4 +165,81 @@ resource "aws_iam_role" "gha_apply" {
 resource "aws_iam_role_policy_attachment" "gha_apply_admin" {
   role       = aws_iam_role.gha_apply.name
   policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess"
+}
+
+# =============================================================================
+# Role 3: ECR PUSH — job CI build image, chạy khi push lên main (A4)
+# -----------------------------------------------------------------------------
+# Vì sao không dùng role apply?
+#   - Job gắn `environment: dev` → mỗi lần merge app đều phải bấm duyệt.
+#   - Job build (chạy code bên thứ 3: pip, docker build) không nên cầm quyền Admin.
+# → Role riêng, CHỈ push được vào đúng 1 repo ECR.
+#
+# ⚠️ Job dùng role này KHÔNG được gắn `environment:` — nếu gắn, sub sẽ thành
+#    "environment:..." và không khớp trust policy bên dưới.
+# =============================================================================
+
+data "aws_iam_policy_document" "trust_ecr_push" {
+  statement {
+    sid     = "GitHubActionsMainBranch"
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+
+    principals {
+      type        = "Federated"
+      identifiers = [aws_iam_openid_connect_provider.github.arn]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "${local.github_oidc_host}:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+
+    # Chỉ nhánh main. Nhánh feature/PR không push được image lên ECR.
+    condition {
+      test     = "StringEquals"
+      variable = "${local.github_oidc_host}:sub"
+      values   = [local.sub_main_branch]
+    }
+  }
+}
+
+resource "aws_iam_role" "gha_ecr_push" {
+  name                 = "gha-shipfast-ecr-push"
+  description          = "GitHub Actions - push image len ECR tu nhanh main"
+  assume_role_policy   = data.aws_iam_policy_document.trust_ecr_push.json
+  max_session_duration = 3600
+}
+
+data "aws_iam_policy_document" "ecr_push" {
+  # Lấy token đăng nhập registry (docker login). API này không gắn với repo
+  # cụ thể nên BẮT BUỘC resource "*" — đây là ngoại lệ hợp lệ duy nhất.
+  statement {
+    sid       = "EcrLogin"
+    actions   = ["ecr:GetAuthorizationToken"]
+    resources = ["*"]
+  }
+
+  # Push image = upload từng layer rồi PutImage (manifest).
+  # Describe*/BatchGetImage: để workflow kiểm tra tag đã tồn tại chưa.
+  statement {
+    sid = "PushShipfastOnly"
+    actions = [
+      "ecr:BatchCheckLayerAvailability", # layer nào registry đã có → khỏi upload lại
+      "ecr:InitiateLayerUpload",
+      "ecr:UploadLayerPart",
+      "ecr:CompleteLayerUpload",
+      "ecr:PutImage", # ghi manifest + tag
+      "ecr:BatchGetImage",
+      "ecr:DescribeImages",
+      "ecr:DescribeImageScanFindings", # đọc kết quả scan on push
+    ]
+    resources = [aws_ecr_repository.app.arn]
+  }
+}
+
+resource "aws_iam_role_policy" "gha_ecr_push" {
+  name   = "ecr-push-shipfast"
+  role   = aws_iam_role.gha_ecr_push.id
+  policy = data.aws_iam_policy_document.ecr_push.json
 }

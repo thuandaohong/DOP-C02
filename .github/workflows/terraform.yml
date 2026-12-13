@@ -1,0 +1,216 @@
+# =============================================================================
+# terraform.yml — Pipeline Terraform cho envs/dev (A4)
+# -----------------------------------------------------------------------------
+#   Pull request : static (fmt, validate, tflint, checkov) → plan → comment vào PR
+#   Push main    : static → apply ⏸ chờ duyệt (environment dev) → plan + apply
+#
+# Role theo ngữ cảnh OIDC (xem terraform/bootstrap/github_oidc.tf):
+#   plan  ← sub = repo:…:pull_request     → gha-shipfast-dev-plan  (ReadOnly + lock state)
+#   apply ← sub = repo:…:environment:dev  → gha-shipfast-dev-apply (Admin, sau khi duyệt)
+#
+# bootstrap/ KHÔNG apply qua CI (nó tạo chính các role CI dùng) — chỉ fmt/validate.
+#
+# ⚠️ LAB: envs/dev bị destroy cuối buổi. Approve job apply = dựng lại toàn bộ
+#    hạ tầng (~$3/ngày). Chưa muốn dựng → bấm Reject.
+# =============================================================================
+name: terraform
+
+on:
+  pull_request:
+    paths: ["terraform/**", ".github/workflows/terraform.yml"]
+  push:
+    branches: [main]
+    paths: ["terraform/**", ".github/workflows/terraform.yml"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+# Mọi lần chạy đụng state dev XẾP HÀNG; KHÔNG huỷ giữa chừng
+# (huỷ apply giữa chừng = hạ tầng dở dang + có thể kẹt lock state).
+concurrency:
+  group: terraform-dev
+  cancel-in-progress: false
+
+env:
+  TF_VERSION: "1.17.x"
+  TF_IN_AUTOMATION: "true" # Terraform bớt in gợi ý dành cho người gõ tay
+  WORKDIR: terraform/envs/dev
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Job 1: kiểm tra tĩnh — KHÔNG cần AWS, chạy cho cả PR và main
+  # ---------------------------------------------------------------------------
+  static:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: terraform fmt
+        # -diff: in đúng chỗ sai định dạng. Sửa local bằng: terraform fmt -recursive
+        run: terraform fmt -check -recursive -diff terraform
+
+      - name: terraform validate (không cần AWS)
+        # -backend=false: không kết nối S3 backend → không cần credential.
+        # Provider tải theo .terraform.lock.hcl (đã có hash linux_amd64 từ A1).
+        run: |
+          for d in terraform/bootstrap terraform/envs/dev; do
+            echo "::group::$d"
+            terraform -chdir="$d" init -backend=false -input=false
+            terraform -chdir="$d" validate
+            echo "::endgroup::"
+          done
+
+      - uses: terraform-linters/setup-tflint@v4
+
+      - name: tflint
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # tải plugin từ GitHub không bị giới hạn rate
+        run: |
+          tflint --init --config "$GITHUB_WORKSPACE/terraform/.tflint.hcl"
+          tflint --recursive --chdir terraform --config "$GITHUB_WORKSPACE/terraform/.tflint.hcl"
+
+      - name: checkov (chỉ cảnh báo)
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: terraform
+          framework: terraform
+          quiet: true # chỉ in check FAIL
+          # Lab cố tình còn vài chỗ (HTTP không HTTPS, 1 NAT, RDS không Multi-AZ...)
+          # → chỉ cảnh báo. Production: bỏ soft_fail, skip có lý do bằng comment
+          #   #checkov:skip=CKV_AWS_xxx:lý do  ngay trong resource.
+          soft_fail: true
+
+  # ---------------------------------------------------------------------------
+  # Job 2: plan trên PR → comment kết quả vào PR (role read-only)
+  # ---------------------------------------------------------------------------
+  plan:
+    if: github.event_name == 'pull_request'
+    needs: static
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write # OIDC
+      pull-requests: write # comment vào PR
+    defaults:
+      run:
+        working-directory: ${{ env.WORKDIR }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          # Wrapper bọc lệnh terraform để xuất stdout ra output step; tắt cho
+          # output sạch khi tự ghi ra file.
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: terraform init
+        run: terraform init -input=false
+
+      - name: terraform plan
+        id: plan
+        run: |
+          # Không để step fail ngay khi plan lỗi — vẫn muốn comment lỗi vào PR.
+          set +e
+          terraform plan -input=false -no-color -lock-timeout=5m -out=tfplan > plan.log 2>&1
+          code=$?
+          set -e
+          cat plan.log
+          if [ $code -eq 0 ]; then
+            terraform show -no-color tfplan > plan.txt # bản plan gọn, không có log refresh
+          else
+            cp plan.log plan.txt
+          fi
+          echo "exitcode=$code" >> "$GITHUB_OUTPUT"
+
+      - name: Comment plan vào PR
+        uses: actions/github-script@v7
+        env:
+          PLAN_EXIT: ${{ steps.plan.outputs.exitcode }}
+        with:
+          script: |
+            const fs = require('fs');
+            // Marker ẩn để tìm lại comment cũ → cập nhật thay vì tạo comment mới mỗi lần push
+            const marker = '<!-- terraform-plan-dev -->';
+            let plan = fs.readFileSync(`${process.env.WORKDIR}/plan.txt`, 'utf8');
+            // Comment GitHub giới hạn 65.536 ký tự
+            if (plan.length > 60000) plan = plan.slice(0, 60000) + '\n... (cắt bớt, xem log job)';
+            const ok = process.env.PLAN_EXIT === '0';
+            const summary = (plan.match(/^(Plan:.*|No changes\..*)$/m) || ['(không thấy dòng tóm tắt)'])[0];
+            const body = [
+              marker,
+              `### Terraform plan \`envs/dev\` ${ok ? '✅' : '❌'}`,
+              `**${summary}**`,
+              '<details><summary>Xem chi tiết</summary>',
+              '',
+              '```',
+              plan,
+              '```',
+              '</details>',
+              '',
+              `_commit ${context.sha.slice(0, 7)} · run #${context.runNumber}_`,
+            ].join('\n');
+
+            const { data: comments } = await github.rest.issues.listComments({
+              ...context.repo, issue_number: context.issue.number, per_page: 100 });
+            const old = comments.find(c => c.body && c.body.includes(marker));
+            if (old) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: old.id, body });
+            } else {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+            }
+
+      - name: Fail nếu plan lỗi
+        if: steps.plan.outputs.exitcode != '0'
+        run: exit 1
+
+  # ---------------------------------------------------------------------------
+  # Job 3: apply khi merge vào main — dừng chờ duyệt ở environment dev
+  # ---------------------------------------------------------------------------
+  apply:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: static
+    runs-on: ubuntu-24.04
+    # Gắn environment → (1) job ⏸ chờ required reviewer bấm Approve,
+    # (2) claim sub OIDC = repo:…:environment:dev → khớp role apply.
+    environment: dev
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: ${{ env.WORKDIR }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: terraform init
+        run: terraform init -input=false
+
+      # Plan lại: main có thể đã khác lúc PR được plan, hạ tầng có thể bị sửa tay (drift).
+      - name: terraform plan
+        run: terraform plan -input=false -lock-timeout=5m -out=tfplan
+
+      # Apply ĐÚNG file plan vừa in ở trên. Có file plan thì apply không hỏi lại
+      # (không cần -auto-approve) — bước duyệt đã nằm ở environment.
+      - name: terraform apply
+        run: terraform apply -input=false -lock-timeout=5m tfplan
