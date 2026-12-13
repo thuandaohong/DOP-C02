@@ -15,6 +15,7 @@ __pycache__/
 *.tfstate
 *.tfstate.*
 *.tfplan
+tfplan
 crash.log
 # Giá trị cá nhân (email...) cho Terraform — KHÔNG commit (repo public)
 local.auto.tfvars

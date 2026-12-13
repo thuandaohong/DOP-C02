@@ -1104,7 +1104,7 @@ Thêm vào `README.md` (gốc repo) một mục **Vận hành (dev)**, viết ch
 | 7 | Rate limit: `seq 1500 \| xargs -P 30 -I{} curl -s -o /dev/null -w '%{http_code}\n' $URL/health \| sort \| uniq -c` | Sau ~1000 request: xuất hiện **403** (WAF cần ~30s để phát hiện) |
 | 8 | Xem log WAF: Logs Insights trên `aws-waf-logs-shipfast-dev`: `fields @timestamp, httpRequest.clientIp, terminatingRuleId, action \| filter action = "BLOCK"` | Thấy rule nào chặn, IP nào |
 | 9 | `terraform apply -var enable_waf=false` | WAF bị gỡ (hết tính phí) |
-| 10 | Deletion protection: `cd terraform/envs/dev && terraform destroy` | **Lỗi**: `Cannot delete protected DB Instance` (chứng minh lớp bảo vệ hoạt động). Huỷ |
+| 10 | Deletion protection: `aws rds delete-db-instance --db-instance-identifier shipfast-dev-postgres --skip-final-snapshot` | **Lỗi**: `Cannot delete protected DB Instance` (chứng minh lớp bảo vệ hoạt động). Không thử bằng `terraform destroy`: nó xoá dở dang tài nguyên khác trước khi gặp lỗi ở RDS |
 | 11 | PITR: `aws rds describe-db-instances --db-instance-identifier shipfast-dev-postgres --query 'DBInstances[0].LatestRestorableTime'` | Thời điểm gần nhất (thường cách hiện tại ~5 phút) có thể khôi phục |
 | 12 | Actions → **destroy** → `destroy-dev` → duyệt | Script tắt deletion protection, destroy, in ✅ từng mục |
 

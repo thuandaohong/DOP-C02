@@ -1,7 +1,7 @@
 # ShipFast — Plan học chi tiết AWS DevOps Pro (DOP-C02)
 
 > Tài liệu gốc: "AWS DevOps Pro (DOP-C02) — Lab Plan" (27/11/2026).
-> Bản này chia nhỏ thành **43 buổi**: B1–B37 bám đề thi, cộng 6 buổi A1–A6 của Phase 0a (Terraform + GitHub Actions). Mỗi buổi có mục tiêu, việc cần làm, file đầu ra, kiến thức cần nhớ cho đề thi và bước dọn dẹp.
+> Bản này chia nhỏ thành **48 buổi**: B1–B37 bám đề thi, cộng 6 buổi A1–A6 của Phase 0a (Terraform + GitHub Actions) và 5 buổi C1–C5 của Phase 0b (ShipFast v2: login, S3, Redis, xử lý nền). Sau khi thi: lộ trình hướng Nhật J1–J4 (bảo mật, FinOps, thiết kế, AIOps, tiếng Nhật, ứng tuyển), Phase 9 (Master Backend) và mini-lab EKS. Mỗi buổi có mục tiêu, việc cần làm, file đầu ra, kiến thức cần nhớ cho đề thi và bước dọn dẹp.
 
 ## 0. Nhịp học & lịch tổng
 
@@ -19,7 +19,7 @@
 3. 15 phút cuối: viết `notes/Bxx.md` (đã làm gì, lỗi gặp phải, 3–5 ý cần nhớ cho đề) rồi commit.
 4. Chạy `scripts/teardown.sh`, rồi kiểm tra Billing / Cost Explorer.
 
-**Lịch dự kiến (bắt đầu tuần 07/12/2026, thi khoảng giữa tháng 5/2027)**
+**Lịch dự kiến (bắt đầu tuần 07/12/2026, thi khoảng cuối tháng 5/2027)**
 
 | Tuần | Từ ngày | Buổi | Phase |
 |---|---|---|---|
@@ -27,30 +27,34 @@
 | W2 | 14/12 | A1–A2 | **Phase 0a: Terraform + GitHub Actions** |
 | W3 | 21/12 | A3–A4 | Phase 0a |
 | W4 | 28/12 | A5–A6 | Phase 0a |
-| W5 | 04/01 | B3–B4 | Phase 1: IaC |
-| W6 | 11/01 | B5–B6 | Phase 1 |
-| W7 | 18/01 | B7–B8 | Phase 1 → Phase 2 |
-| W8 | 25/01 | B9–B10 | Phase 2: CI/CD |
+| W5 | 04/01 | C1–C2 | **Phase 0b: ShipFast v2** |
+| W6 | 11/01 | C3–C4 | Phase 0b |
+| W7 | 18/01 | C5 + B3 | Phase 0b → Phase 1: IaC |
+| W8 | 25/01 | B4–B5 | Phase 1 |
 | W9 | 01/02 | Tuần đệm Tết (Tết âm lịch rơi vào 06/02/2027), chỉ ôn flashcard | — |
-| W10 | 08/02 | B11–B12 | Phase 2 |
-| W11 | 15/02 | B13–B14 | Phase 2 |
-| W12 | 22/02 | B15–B16 | Phase 3: Resilient |
-| W13 | 01/03 | B17–B18 | Phase 3 |
-| W14 | 08/03 | B19–B20 | Phase 4: Monitoring |
-| W15 | 15/03 | B21–B22 | Phase 4 |
-| W16 | 22/03 | B23–B24 | Phase 5: Incident |
-| W17 | 29/03 | B25–B26 | Phase 5 |
-| W18 | 05/04 | B27–B28 | Phase 6: Security |
-| W19 | 12/04 | B29–B30 | Phase 6 |
-| W20 | 19/04 | B31–B32 | Phase 6 → Capstone |
-| W21 | 26/04 | B33–B34 | Phase 7: Capstone |
-| W22 | 03/05 | B35–B36 | Phase 8: Ôn thi |
-| W23 | 10/05 | B37 + đệm | Phase 8 |
-| W24 | 17/05 | **THI** | — |
+| W10 | 08/02 | B6–B7 | Phase 1 |
+| W11 | 15/02 | B8–B9 | Phase 2: CI/CD |
+| W12 | 22/02 | B10–B11 | Phase 2 |
+| W13 | 01/03 | B12–B13 | Phase 2 |
+| W14 | 08/03 | B14–B15 | Phase 2 → Phase 3: Resilient |
+| W15 | 15/03 | B16–B17 | Phase 3 |
+| W16 | 22/03 | B18–B19 | Phase 3 → Phase 4: Monitoring |
+| W17 | 29/03 | B20–B21 (+ ôn lý thuyết B22) | Phase 4 |
+| W18 | 05/04 | B23–B24 | Phase 5: Incident |
+| W19 | 12/04 | B25–B26 | Phase 5 |
+| W20 | 19/04 | B27–B28 | Phase 6: Security |
+| W21 | 26/04 | B29–B30 | Phase 6 |
+| W22 | 03/05 | B31–B32 | Phase 6 → Capstone |
+| W23 | 10/05 | B33–B34 | Phase 7: Capstone |
+| W24 | 17/05 | B35–B36 | Phase 8: Ôn thi |
+| W25 | 24/05 | B37 + đệm | Phase 8 |
+| W26 | 31/05 | **THI** | — |
 
-> Phase 0a (Terraform + GitHub Actions) **không có trong đề**, nhưng là kỹ năng đi làm thật. Nó cũng giúp bạn hiểu CodeDeploy tự động hoá những gì, vì ở 0a bạn sẽ tự tay làm blue/green.
+> **Phase 0b lùi lịch thi 2 tuần** (17/05 → 31/05/2027): 5 buổi C1–C5, trừ đi B22 (X-Ray) đã làm thực hành ở C5 nên chỉ còn ôn lý thuyết. Hai tuần ôn cuối giữ nguyên.
+
+> Phase 0a và 0b **không có trong đề**, nhưng là kỹ năng đi làm thật. Nó cũng giúp bạn hiểu CodeDeploy tự động hoá những gì, vì ở 0a bạn sẽ tự tay làm blue/green.
 >
-> Bị trễ thì **không cắt Phase 2 và Phase 6** (chiếm 22% và 17% đề). Mục nên rút gọn trước: B18 (Beanstalk, chỉ đọc lý thuyết) và B22 (X-Ray).
+> Bị trễ thì **không cắt Phase 2 và Phase 6** (chiếm 22% và 17% đề). Mục nên rút gọn trước: B18 (Beanstalk, chỉ đọc lý thuyết); C5 (CloudFront + tracing) có thể bỏ phần CloudFront.
 
 ---
 
@@ -217,7 +221,67 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
 
 ---
 
-## Phase 1 — IaC CloudFormation (Domain 2 · 17% · W2–W4)
+## Phase 0b — ShipFast v2: login, S3, Redis, xử lý nền (W5–W7 · 5 buổi)
+
+**Mục tiêu:** biến ShipFast từ API CRUD thành app **có trạng thái thật**: người dùng đăng nhập, upload file lên S3, Redis giữ session/cache, file được xử lý nền qua SQS + Lambda. Vẫn chạy trên hạ tầng 0a (Terraform, ALB, 2 ASG blue/green, GitHub Actions). Phase này **không có trong đề**, nhưng phần hạ tầng đi kèm (S3, ElastiCache, SQS/DLQ, Lambda, CloudFront, X-Ray, migration khi blue/green) thì đề hỏi nhiều.
+
+**Nguyên tắc:** code app ở mức **đủ dùng**; thời gian dồn vào hạ tầng và vận hành.
+
+**Kiến trúc đích**
+
+```
+Trình duyệt ──HTTPS──► CloudFront ──┬─► ALB ─► ASG blue/green (FastAPI)          (C5)
+                                    └─► S3 thumbnails (OAC)                       (C5)
+FastAPI ──► RDS Postgres  (users, items, files — schema quản lý bằng Alembic)      (C1, C3)
+        ──► ElastiCache Redis (session, cache, rate limit)                         (C1, C3)
+        ──► ký presigned URL ──► trình duyệt upload/download THẲNG với S3          (C2)
+S3 ObjectCreated ──► SQS (+ DLQ) ──► Lambda worker (checksum, thumbnail) ──► RDS   (C4)
+Tracing: OpenTelemetry → X-Ray (app, Lambda)                                       (C5)
+```
+
+**API mới:** `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /me`, `POST /files` (xin presigned URL), `GET /files`, `GET /files/{id}/download`, `DELETE /files/{id}`. Items gắn với người tạo.
+
+### C1 · App v2 chạy local: đăng nhập + migration
+- **Làm:**
+  - **Alembic**: migration đầu tiên = schema hiện có (`items`), sau đó thêm `users`, `files`; bỏ `CREATE TABLE` trong code app.
+  - Đăng ký / login / logout / `me`: mật khẩu hash bằng **argon2**; session token ngẫu nhiên lưu Redis `session:<token>` (TTL 24h), gửi bằng cookie `HttpOnly; Secure; SameSite=Lax`. Logout = xoá key, có hiệu lực ngay.
+  - `docker-compose`: thêm `redis:7` và **MinIO** (S3 chạy local). Test dùng `fakeredis` + moto.
+- **Nhớ:** app **stateless** (session không nằm trong RAM của máy) là điều kiện để blue/green và auto scaling không làm người dùng bị đăng xuất.
+- **Xong khi:** `docker compose up` → register → login → `/me` 200 → logout → `/me` 401; `alembic upgrade head` / `downgrade` chạy được.
+
+### C2 · Upload/download S3 bằng presigned URL
+- **Làm:**
+  - App: `POST /files` tạo bản ghi `pending` + trả **presigned POST** (giới hạn `content-length-range`, `Content-Type`, key `uploads/<user_id>/<uuid>`); `GET /files/{id}/download` trả presigned GET sống 5 phút.
+  - Terraform: bucket uploads (chặn public, SSE-S3, chặn non-TLS, **CORS** cho upload từ trình duyệt, lifecycle: huỷ multipart dở sau 1 ngày, chuyển Standard-IA sau 30 ngày), role EC2 chỉ `PutObject/GetObject/DeleteObject` trên `uploads/*`.
+- **Nhớ:** presigned URL mang **quyền của người ký** (credential tạm của role hết hạn thì URL hết hạn sớm hơn thời gian đã đặt); file không đi qua EC2 (không tốn băng thông/RAM máy); S3 gateway endpoint (A2) làm traffic EC2 ↔ S3 không qua NAT.
+
+### C3 · ElastiCache Redis + migration trong quy trình deploy
+- **Làm:**
+  - `modules/redis`: replication group `cache.t4g.micro` (lab 1 node, biến bật Multi-AZ), subnet group ở db subnet, `redis-sg` chỉ nhận 6379 từ `app-sg`, mã hoá at-rest + in-transit, AUTH token trong Secrets Manager.
+  - App: cache `GET /items` (TTL 30s, xoá khi có ghi), **rate limit** login 5 lần/phút/IP (`INCR` + `EXPIRE`).
+  - `bluegreen.sh` thêm bước **migrate**: chạy `alembic upgrade head` qua **SSM Run Command** trên một máy màu mới, **trước** khi chuyển traffic. Viết migration theo kiểu **expand → contract** để bản cũ vẫn chạy được với schema mới.
+- **Thí nghiệm:** login → deploy blue/green → vẫn còn đăng nhập; thêm một cột → deploy → rollback → bản cũ vẫn chạy.
+- **Nhớ:** Redis vs Memcached; cluster mode; Multi-AZ + automatic failover; Global Datastore; ElastiCache Serverless.
+
+### C4 · Xử lý nền: S3 → SQS → Lambda
+- **Làm:**
+  - S3 event notification (`ObjectCreated`, prefix `uploads/`) → **SQS** (+ **DLQ**, `maxReceiveCount = 3`, visibility timeout ≥ 6 × timeout của Lambda) → **Lambda** Python trong VPC: tính SHA-256, kiểm tra content type, tạo thumbnail nếu là ảnh → cập nhật `files.status` (`pending` → `ready` / `failed`).
+  - **Partial batch response** (`ReportBatchItemFailures`); xử lý **idempotent** (S3 có thể gửi cùng một event 2 lần).
+  - Alarm: DLQ có message, `ApproximateAgeOfOldestMessage`, Lambda `Errors` / `Throttles` → composite / SNS của A6.
+- **Thí nghiệm:** upload một file làm Lambda lỗi → message vào DLQ → sửa code → **redrive** từ DLQ.
+- **Nhớ:** SQS standard vs FIFO; visibility timeout; DLQ + redrive; event source mapping (batch size, batch window, concurrency); S3 → SQS vs S3 → EventBridge.
+
+### C5 · CloudFront + tracing X-Ray + hoàn thiện CI/CD
+- **Làm:**
+  - **CloudFront**: origin ALB (cache tắt, chuyển tiếp cookie/header) + origin S3 thumbnails qua **OAC** (có cache). Có **HTTPS miễn phí** qua `*.cloudfront.net`. ALB chỉ nhận traffic từ CloudFront (managed prefix list + header bí mật).
+  - **Tracing**: OpenTelemetry cho FastAPI, psycopg, redis, boto3 → CloudWatch Agent (đã có từ A6, bật nhận OTLP) → **X-Ray**; Lambda bật active tracing. Xem trace map: ALB → app → RDS / Redis / S3, và S3 → SQS → Lambda.
+  - CI: `ci.yml` chạy test với Redis + MinIO service container; đóng gói Lambda; kiểm tra migration chạy được trên DB trống.
+- **Nhớ:** CloudFront OAC vs OAI; cache policy vs origin request policy; invalidation; X-Ray sampling rule, annotation vs metadata, segment/subsegment, X-Ray group; CloudWatch Application Signals.
+- **Chi phí thêm của Phase 0b:** ElastiCache ~$0,016/h; SQS, Lambda, CloudFront, X-Ray, S3 nằm trong free tier ở mức lab. Vẫn destroy cuối buổi.
+
+---
+
+## Phase 1 — IaC CloudFormation (Domain 2 · 17% · W7–W10)
 
 ### B3 · CFN cơ bản + stack network
 - **Làm:** viết `network.yaml`: VPC, 2 AZ, public/private subnet, IGW, route table, NAT tuỳ chọn qua Condition. Dùng Parameters, Mappings, Conditions, Outputs, `Fn::Sub`, `Fn::GetAZs`, `Fn::Select`.
@@ -255,13 +319,13 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
   - Secrets Manager giữ DB credentials, tạo bằng CFN (`GenerateSecretString`, `SecretTargetAttachment`).
   - **Dynamic reference** `{{resolve:secretsmanager:...}}` và `{{resolve:ssm:...}}`.
   - Task definition ECS dùng `secrets:` để inject.
-- **Thêm (exam guide 2.1):** **AppConfig**: tạo feature flag `enable_new_listing` cho ShipFast, deploy dần (strategy linear) và gắn alarm để tự rollback.
+- **Thêm (exam guide 2.1):** **AppConfig**: tạo feature flag `enable_thumbnails` (bật/tắt tạo thumbnail ở Lambda worker C4 của ShipFast v2), deploy dần (strategy linear) và gắn alarm để tự rollback.
 - **Nhớ cho đề:** Parameter Store (rẻ, không tự rotate, gói advanced có TTL policy) **vs** Secrets Manager (có rotation, cross-account qua resource policy); `ssm-secure` không dùng được ở mọi resource property.
 - **Kiểm tra Phase 1:** làm 20 câu Domain 2 trên Tutorials Dojo (bộ topic-based), ghi điểm vào bảng tiến độ.
 
 ---
 
-## Phase 2 — CI/CD AWS-native (Domain 1 · 22% · W4–W7)
+## Phase 2 — CI/CD AWS-native (Domain 1 · 22% · W11–W14)
 
 ### B8 · CodeBuild + ECR + CodeArtifact
 - **Làm:**
@@ -311,7 +375,7 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
 
 ---
 
-## Phase 3 — Resilient Cloud (Domain 3 · 15% · W8, W10)
+## Phase 3 — Resilient Cloud (Domain 3 · 15% · W14–W16)
 
 ### B15 · Auto Scaling + HA + RDS
 - **Làm:**
@@ -319,6 +383,7 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
   - ALB health check, deregistration delay.
   - RDS bật Multi-AZ rồi **ép failover** (`reboot --force-failover`), đo downtime.
   - Thêm read replica, snapshot copy sang region khác.
+  - **ShipFast (mở rộng):** đặt **RDS Proxy** giữa app/Lambda worker (C4) và RDS (connection pooling, failover nhanh hơn, IAM auth); `GET /files` đọc từ read replica.
 - **Thêm (exam guide 4.3):** **RDS storage auto scaling**; **ECS capacity provider** (khái niệm, vì ShipFast chạy Fargate); alarm `StatusCheckFailed_System` → **EC2 automatic recovery** cho một instance lẻ.
 - **Nhớ cho đề:** Multi-AZ instance (standby không đọc được) **vs** Multi-AZ cluster (2 standby đọc được) **vs** read replica; Aurora Global Database (RPO ~1s); DynamoDB global tables.
 
@@ -353,7 +418,7 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
 
 ---
 
-## Phase 4 — Monitoring & Logging (Domain 4 · 15% · W11–W12)
+## Phase 4 — Monitoring & Logging (Domain 4 · 15% · W16–W17)
 
 ### B19 · Metrics & logs
 - **Làm:**
@@ -365,6 +430,7 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
 
 ### B20 · Alarm & dashboard
 - **Làm:** alarm static + **anomaly detection**, **metric math**, **composite alarm** (5xx cao AND latency cao), dashboard bằng CFN, **Synthetics canary** gọi `/health`, **cross-account observability** (account monitoring xem được dev và prod).
+- **ShipFast (mở rộng):** đặt **SLO** cho API upload (99,5% request thành công, p95 < 500ms) bằng **CloudWatch Application Signals**; alarm theo **error budget burn rate**; Synthetics canary chạy kịch bản login → upload → chờ `ready`.
 - **Nhớ cho đề:** trạng thái alarm và cách xử lý missing data; composite alarm giúp giảm alarm noise.
 
 ### B21 · CloudTrail + logging tập trung
@@ -382,7 +448,7 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
 
 ---
 
-## Phase 5 — Incident & Event Response (Domain 5 · 14% · W13–W14)
+## Phase 5 — Incident & Event Response (Domain 5 · 14% · W18–W19)
 
 ### B23 · EventBridge auto-remediation
 - **Làm:**
@@ -390,6 +456,7 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
   - Rule bắt **AWS Health** event.
   - Cross-account event bus (dev/prod gửi về account trung tâm).
   - DLQ + retry cho target.
+  - **ShipFast (mở rộng):** **EventBridge Scheduler** chạy Lambda dọn file `pending` quá 24h (upload bỏ dở) mỗi đêm; Lambda worker (C4) xử lý xong → event → **SES** gửi email "file đã sẵn sàng".
 - **Nhớ cho đề:** cấu trúc event pattern; EventBridge Scheduler; input transformer.
 
 ### B24 · SSM Automation + Step Functions
@@ -416,7 +483,7 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
 
 ---
 
-## Phase 6 — Security & Compliance (Domain 6 · 17% · W15–W17)
+## Phase 6 — Security & Compliance (Domain 6 · 17% · W20–W22)
 
 ### B27 · IAM chuyên sâu
 - **Làm:**
@@ -444,6 +511,7 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
   - Tạo sample findings.
   - Security Hub chạy standard FSBP, findings → EventBridge → Lambda / SNS.
   - Inspector quét ECR + EC2 + Lambda.
+  - **ShipFast (mở rộng):** bật **GuardDuty Malware Protection for S3** trên bucket uploads → kết quả quét (tag object + EventBridge) → Lambda đổi `files.status` sang `quarantined` và chặn download. Thử bằng file mẫu EICAR.
 - **Nhớ cho đề:** Macie (dữ liệu nhạy cảm trong S3), Detective (điều tra), Security Lake: biết khái niệm.
 
 ### B31 · KMS + rotation + Patch Manager
@@ -457,7 +525,7 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
 
 ---
 
-## Phase 7 — Capstone (W17–W18)
+## Phase 7 — Capstone (W22–W23)
 
 ### B32 · Ghép toàn bộ
 - Một lệnh `scripts/deploy.sh` dựng: baseline (StackSets) → network / ECS / ALB / RDS → pipeline cross-account → monitoring → remediation → Config rules. Mọi thứ là CloudFormation / SAM.
@@ -478,7 +546,7 @@ Checklist cần pass:
 
 ---
 
-## Phase 8 — Ôn thi (W19–W20)
+## Phase 8 — Ôn thi (W24–W25)
 
 ### B35 · Practice exam #1
 - Làm full đề (75 câu / **180 phút**) trong điều kiện như thi thật, vào cuối tuần. Chấm điểm theo domain, ghi vào bảng bên dưới.
@@ -498,6 +566,7 @@ Checklist cần pass:
 |---|---|---|---|---|
 | 0 Nền | B1–B2 | [ ] | — | |
 | 0a Terraform + GHA | A1–A6 | [ ] | — | Deploy không downtime + rollback được |
+| 0b ShipFast v2 | C1–C5 | [ ] | — | Login qua blue/green không mất session; upload → xử lý nền → ready |
 | 1 IaC | B3–B7 | [ ] | __/20 | |
 | 2 CI/CD | B8–B14 | [ ] | __/25 | |
 | 3 Resilient | B15–B18 | [ ] | __/20 | |
@@ -506,6 +575,7 @@ Checklist cần pass:
 | 6 Security | B27–B31 | [ ] | __/25 | |
 | 7 Capstone | B32–B34 | [ ] | — | |
 | 8 Ôn thi | B35–B37 | [ ] | PE1 __% · PE2 __% | |
+| 9 Master Backend (sau thi) | D1–D12 | [ ] | — | ShipFast v3 |
 
 ## Tài liệu
 
@@ -513,6 +583,64 @@ Checklist cần pass:
 - AWS Skill Builder: Official Practice Question Set DOP-C02
 - Tutorials Dojo: practice exams + bộ câu hỏi theo topic + cheat sheets
 - AWS Well-Architected: trụ cột Reliability & Operational Excellence (đọc ở Phase 3–5)
+
+## Lộ trình sau thi — hướng thị trường Nhật (từ tháng 6/2027)
+
+**Mục tiêu nghề nghiệp:** AWS Cloud Engineer / Solution Architect làm cho khách Nhật. Theo xu hướng tuyển dụng: không chỉ build, mà **thiết kế, bảo mật, tối ưu chi phí, AI cho vận hành**, viết tài liệu tốt và **làm việc trực tiếp với khách bằng tiếng Nhật**.
+
+| Bước | Thời gian | Làm gì (trên ShipFast) | Chứng chỉ / đầu ra |
+|---|---|---|---|
+| **J1 · Bảo mật + FinOps** | 06–08/2027 | **Control Tower** nhiều account + guardrail + log tập trung; Security Hub / GuardDuty / KMS sâu hơn Phase 6; đọc chuẩn **ISMAP** (khối nhà nước). FinOps: CUR + Athena, Compute Optimizer, bài toán Savings Plans, **so chi phí ShipFast trên EC2 vs Fargate vs Lambda** | **Security – Specialty** |
+| **J2 · Thiết kế + tài liệu kiểu Nhật** | 09–11/2027 | Viết bộ tài liệu ShipFast **bằng tiếng Nhật** như dự án cho khách: 要件定義書 (yêu cầu, phi chức năng: RTO/RPO, SLA), 基本設計書 (kiến trúc), **パラメータシート** (bảng thông số từng tài nguyên), **運用設計書** (giám sát, backup, quy trình sự cố — nền từ A6), テスト仕様書 + エビデンス, ước lượng chi phí (Pricing Calculator), rà soát **Well-Architected**. Tự thuyết trình 15 phút bằng tiếng Nhật | **SAP-C02** |
+| **J3 · AI cho vận hành** | 12/2027–02/2028 | Agent **Bedrock** điều tra sự cố ShipFast: alarm (A6) kêu → agent đọc log, metric, lần deploy gần nhất → tóm tắt nguyên nhân khả dĩ, gửi kèm email. **RAG** trên runbook + `docs/labs`. Bản nhiều account (như bài toán quản lý 100+ account sau Gov Cloud) | **AIP** (Generative AI Developer – Professional) hoặc MLA |
+| **Song song** | Suốt quá trình | **Tiếng Nhật**: mục tiêu **N2** trước J4 (N1 nếu nhắm vai trò làm việc trực tiếp với khách / presales); tiếng Nhật IT (thuật ngữ AWS, 敬語, viết email, họp) | JLPT N2 → N1 |
+| **J4 · Bước cuối: ứng tuyển và làm việc ở Nhật** | 03/2028 → | Xem chi tiết bên dưới | Offer + visa |
+
+### J4 · Ứng tuyển và làm việc ở Nhật (bước cuối)
+
+**1. Hồ sơ (viết bằng tiếng Nhật)**
+- **履歴書** (sơ yếu lý lịch theo mẫu) + **職務経歴書** (quan trọng nhất). Viết theo từng dự án: vai trò, quy mô, **phạm vi công đoạn đã làm** (要件定義 / 基本設計 / 詳細設計 / 構築 / テスト / 運用), công nghệ, **thành tích có số** (ví dụ "giảm chi phí 30%", "deploy không downtime, rollback < 1 phút").
+- ShipFast là một dòng dự án trong 職務経歴書: blue/green tự làm, IaC, CI/CD OIDC, observability, bảo mật nhiều account, AIOps.
+
+**2. Portfolio**
+- Repo ShipFast (README có kiến trúc + runbook) + **bộ tài liệu tiếng Nhật ở J2** (khách Nhật đánh giá rất cao khả năng viết tài liệu).
+- Danh sách chứng chỉ AWS. Ở Nhật có chương trình vinh danh như *Japan AWS Top Engineers* / *All Certifications Engineers* dành cho kỹ sư của công ty AWS Partner — mục tiêu dài hạn.
+- Bài viết kỹ thuật (Qiita / Zenn bằng tiếng Nhật), tham gia cộng đồng **JAWS-UG**.
+
+**3. Kênh tìm việc**
+- Agent IT (ví dụ các agent được nhắc trong bài: Levtech, JAC Recruitment, Robert Walters), LinkedIn, tuyển dụng trực tiếp của công ty **AWS Partner** tại Nhật.
+- **Đường vòng an toàn:** vào công ty Việt Nam làm offshore cho khách Nhật ở vai trò **"BrSE mảng cloud"** → onsite → chuyển hẳn sang Nhật. Tận dụng đúng lợi thế "người Việt có tiếng Nhật + chiều sâu AWS".
+
+**4. Phỏng vấn**
+- 自己紹介, 志望動機, 逆質問 (câu hỏi ngược cho công ty) — chuẩn bị sẵn bằng tiếng Nhật.
+- Kỹ thuật: giải thích **vì sao** chọn thiết kế (blue/green vs CodeDeploy, NAT vs endpoint, Terraform vs CFN...) — chính là phần "Nhớ" và `notes/` đã viết.
+- Thiết kế tại chỗ: vẽ kiến trúc theo yêu cầu, ước lượng chi phí sơ bộ.
+
+**5. Visa và thủ tục**
+- Diện phổ biến cho kỹ sư IT: **技術・人文知識・国際業務**. Điều kiện thường gặp: bằng đại học/cao đẳng phù hợp, hoặc đủ năm kinh nghiệm, hoặc đậu một số kỳ thi IT được Nhật công nhận. ⚠️ Điều kiện thay đổi theo thời gian → **kiểm tra trên trang chính thức của Cục Xuất nhập cảnh Nhật** và hỏi công ty tuyển dụng (công ty thường lo hồ sơ COE).
+
+> Phase 9 (Master Backend) bên dưới vẫn giữ, nhưng **ưu tiên J1–J4** cho mục tiêu Nhật. Có thể chọn lọc vài buổi Phase 9 làm xen kẽ (D1–D2 thiết kế API, D6 database, D10 hiệu năng).
+
+## Phase 9 — Master Backend (sau khi thi · từ tháng 6/2027 · ~12 buổi, ~6 tuần)
+
+**Mục tiêu:** đưa ShipFast lên **v3** để luyện các kỹ năng backend mà đề thi không hỏi. Hạ tầng và pipeline đã có từ các phase trước, nên mỗi buổi tập trung vào code và thiết kế. Thứ tự gợi ý (có thể đổi):
+
+| Buổi | Chủ đề | Tính năng ShipFast v3 |
+|---|---|---|
+| D1 | **Thiết kế API**: versioning `/v1`, chuẩn lỗi RFC 9457, OpenAPI là hợp đồng, cursor pagination | Mọi endpoint theo chuẩn; client sinh từ OpenAPI |
+| D2 | **Idempotency + retry**: idempotency key, retry có backoff + jitter, timeout ở mọi lời gọi ra ngoài | `POST /files` gọi lại không tạo trùng |
+| D3 | **Phân quyền**: RBAC (admin/user), quyền theo tài nguyên | Chia sẻ file cho người khác (xem/sửa), share link có hạn, quota dung lượng mỗi user |
+| D4 | **Auth nâng cao**: OAuth2/OIDC (login Google), reset mật khẩu + xác thực email (SES), CSRF | Đăng nhập Google; quên mật khẩu |
+| D5 | **MFA TOTP** + audit log | Bật 2FA; ghi lại ai tải file nào, lúc nào |
+| D6 | **Database**: index + `EXPLAIN ANALYZE`, N+1, transaction/isolation, optimistic locking | Sửa metadata file không ghi đè nhau; trang danh sách nhanh với 1 triệu bản ghi |
+| D7 | **Tìm kiếm**: Postgres full-text (`tsvector`), so sánh với OpenSearch | Tìm file theo tên/nội dung mô tả |
+| D8 | **Outbox pattern** + consumer idempotent | "Ghi DB + phát event" không mất event, không trùng |
+| D9 | **Realtime**: SSE / WebSocket, Redis pub/sub | Trạng thái file tự đổi `pending → ready` trên màn hình |
+| D10 | **Hiệu năng**: load test k6, profiling, cache stampede, rate limit token bucket | Đo p99 khi 500 user upload cùng lúc, tìm và sửa nút cổ chai |
+| D11 | **Kiến trúc**: modular monolith → tách 1 service; viết lại 1 tính năng bằng API Gateway + Lambda | Tách "notification service" |
+| D12 | **Testing + bảo mật**: Testcontainers, contract test, e2e; rà soát OWASP Top 10, an toàn upload | CI chạy đủ 3 tầng test |
+
+Sau Phase 9 có thể làm tiếp mini-lab EKS bên dưới: chạy ShipFast v3 (nhiều service) trên Kubernetes.
 
 ## Mini-lab EKS (sau khi thi đậu)
 
