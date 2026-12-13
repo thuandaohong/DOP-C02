@@ -1,0 +1,67 @@
+#!/bin/bash
+# =============================================================================
+# user_data.sh.tftpl — Script khởi động EC2 (màu: ${color})
+# -----------------------------------------------------------------------------
+# - Chạy MỘT LẦN, bằng root, lúc EC2 boot lần đầu (cloud-init).
+# - Log: /var/log/cloud-init-output.log   (xem qua Session Manager)
+# - Đây là TEMPLATE của Terraform (templatefile):
+#     $${ten_bien}  → Terraform thay giá trị lúc plan (vd region, db_host)
+#     $TEN_BIEN     → biến shell, Terraform để nguyên (không có ngoặc nhọn)
+#   Muốn viết ngoặc nhọn kiểu shell thì phải escape thành $${...}.
+# - Credential AWS: AWS CLI tự lấy từ instance profile qua IMDSv2, không có key nào.
+# =============================================================================
+set -euo pipefail # lỗi ở bất kỳ bước nào → dừng, không chạy container nửa vời
+
+REGION="${region}"
+COLOR="${color}"
+
+# --- 0) Cài Docker + jq (AL2023 đã có sẵn AWS CLI v2) ------------------------
+# Gói tải qua NAT; repo AL2023 nằm trên S3 → thực tế đi qua S3 gateway endpoint.
+dnf install -y docker jq
+systemctl enable --now docker
+
+# --- 1) Tag image của màu này ------------------------------------------------
+# Workflow deploy (A5) ghi tag mới vào parameter này TRƯỚC khi scale màu lên,
+# nên EC2 mới boot luôn chạy đúng phiên bản.
+TAG=$(aws ssm get-parameter --region "$REGION" \
+      --name "${image_tag_param}" \
+      --query Parameter.Value --output text)
+echo "Image tag cho $COLOR: $TAG"
+
+# --- 2) Thông tin đăng nhập DB từ Secrets Manager ----------------------------
+# Secret do RDS quản lý có dạng {"username":"...","password":"..."}
+SECRET=$(aws secretsmanager get-secret-value --region "$REGION" \
+         --secret-id "${db_secret_arn}" \
+         --query SecretString --output text)
+DB_USER=$(echo "$SECRET" | jq -r .username)
+DB_PASSWORD=$(echo "$SECRET" | jq -r .password)
+# Không echo mật khẩu — log cloud-init đọc được bởi ai vào được máy.
+
+# --- 3) Đăng nhập ECR -------------------------------------------------------
+# Token ECR sống 12h; chỉ cần lúc pull. --restart dùng image đã có trên máy.
+aws ecr get-login-password --region "$REGION" \
+  | docker login --username AWS --password-stdin "${ecr_registry}"
+
+# --- 4) Chạy container ------------------------------------------------------
+# -p HOST:CONTAINER — app_port trên EC2 (TG gửi tới) → 8000 trong container.
+# --restart unless-stopped: container chết/EC2 reboot → Docker tự chạy lại.
+# --log-driver awslogs: stdout (log JSON của B1) → CloudWatch Logs.
+#   Docker daemon (trên host) gửi log bằng credential của instance profile.
+#   Mỗi EC2 một stream: blue-ip-10-0-10-23
+# ⚠️ Truyền mật khẩu bằng -e: ai vào được máy và chạy `docker inspect` sẽ thấy.
+#    Chấp nhận cho lab; ECS (B7) inject secret trực tiếp vào container an toàn hơn.
+docker run -d --name shipfast --restart unless-stopped \
+  -p ${app_port}:8000 \
+  -e APP_VERSION="$TAG" \
+  -e DB_HOST="${db_host}" \
+  -e DB_PORT=5432 \
+  -e DB_NAME="${db_name}" \
+  -e DB_USER="$DB_USER" \
+  -e DB_PASSWORD="$DB_PASSWORD" \
+  --log-driver awslogs \
+  --log-opt awslogs-region="$REGION" \
+  --log-opt awslogs-group="${log_group}" \
+  --log-opt awslogs-stream="$COLOR-$(hostname)" \
+  "${ecr_repo_url}:$TAG"
+
+echo "ShipFast $TAG ($COLOR) đã chạy"

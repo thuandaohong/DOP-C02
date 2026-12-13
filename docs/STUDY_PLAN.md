@@ -135,6 +135,7 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
 ```
 
 ### A1 · Terraform nền + remote state + OIDC
+- **Hướng dẫn từng bước:** [labs/A01-terraform-bootstrap.md](labs/A01-terraform-bootstrap.md)
 - **Làm:**
   - Học nhanh Terraform: provider, resource, variable, output, `locals`, module, `for_each` / `count`, data source; workflow `init / plan / apply / destroy`.
   - Thư mục `terraform/bootstrap/` (apply một lần bằng tay):
@@ -146,6 +147,7 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
 - **Xong khi:** từ máy local, `terraform plan` ở `envs/dev` chạy được với remote backend.
 
 ### A2 · Module VPC + security groups
+- **Hướng dẫn từng bước:** [labs/A02-vpc.md](labs/A02-vpc.md)
 - **Làm:** `modules/vpc` tự viết (không dùng module có sẵn, để hiểu từng resource):
   - VPC `10.0.0.0/16`, 2 AZ, mỗi AZ có 3 tầng subnet: **public** (ALB, NAT), **private-app** (EC2), **private-db** (RDS).
   - IGW, 1 NAT Gateway (biến `single_nat = true`; production thì `false` để có 1 NAT mỗi AZ), route table cho từng tầng.
@@ -154,8 +156,9 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
 - **Nhớ:** SG tham chiếu SG thay vì CIDR; NACL để mặc định; vì sao production cần NAT ở mỗi AZ (nếu AZ chứa NAT chết thì AZ còn lại mất đường ra internet).
 
 ### A3 · ALB + ASG + RDS: app chạy được
+- **Hướng dẫn từng bước:** [labs/A03-alb-asg-rds.md](labs/A03-alb-asg-rds.md)
 - **Làm:**
-  - `modules/ecr`: repo ECR, scan on push, lifecycle giữ 20 image.
+  - ECR đặt ở `bootstrap/` (sống lâu, không mất image khi destroy `envs/dev`): repo immutable, scan on push, lifecycle giữ 20 image.
   - `modules/rds`: Postgres `db.t4g.micro`, DB subnet group, mật khẩu do RDS quản lý trong **Secrets Manager** (`manage_master_user_password`).
   - `modules/alb`: ALB, **2 target group (blue, green)**, health check `/health`, access logs → S3. Nếu có domain thì thêm ACM + Route 53 + redirect 80→443; không có thì dùng HTTP.
   - `modules/asg` (gọi 2 lần: blue và green):
