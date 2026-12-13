@@ -89,3 +89,34 @@ resource "aws_lb_listener" "http" {
     ignore_changes = [default_action]
   }
 }
+
+# -----------------------------------------------------------------------------
+# A5: Rule theo header — smoke test màu idle TRƯỚC khi chuyển traffic thật
+# -----------------------------------------------------------------------------
+#   curl -H "X-Target-Color: green" http://<alb>/version  → luôn vào TG green
+# Request KHÔNG có header → không khớp rule nào → rơi xuống default_action
+# (forward có trọng số ở trên).
+#
+# Rule tĩnh: Terraform tạo 1 lần, script deploy không đụng tới.
+# (Cách CodeDeploy ECS làm: test listener ở port riêng, vd :8080.)
+# Lab chấp nhận ai biết header cũng gọi được màu idle; production: giá trị
+# header bí mật, hoặc thêm điều kiện source_ip.
+# -----------------------------------------------------------------------------
+resource "aws_lb_listener_rule" "color_header" {
+  for_each = aws_lb_target_group.this # key = "blue" / "green"
+
+  listener_arn = aws_lb_listener.http.arn
+  priority     = each.key == "blue" ? 10 : 20 # số NHỎ được xét TRƯỚC (1–50000)
+
+  action {
+    type             = "forward"
+    target_group_arn = each.value.arn
+  }
+
+  condition {
+    http_header {
+      http_header_name = "X-Target-Color"
+      values           = [each.key] # so khớp không phân biệt hoa thường, hỗ trợ wildcard * ?
+    }
+  }
+}

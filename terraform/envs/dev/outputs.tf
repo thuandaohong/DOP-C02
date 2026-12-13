@@ -82,3 +82,10 @@ output "db_secret_arn" {
 output "app_log_group" {
   value = aws_cloudwatch_log_group.app.name
 }
+
+# ---------- A5: blue/green ----------
+
+output "alarm_names" {
+  description = "Alarm mà scripts/bluegreen.sh theo dõi khi deploy"
+  value       = module.alb.alarm_names
+}

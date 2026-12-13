@@ -45,3 +45,17 @@ variable "access_logs_retention_days" {
   type        = number
   default     = 7
 }
+
+# ---------- A5: alarm cho deploy ----------
+
+variable "alarm_5xx_threshold" {
+  description = "Số response 5xx (do app trả) trong 1 phút để alarm kêu → deploy rollback"
+  type        = number
+  default     = 3
+}
+
+variable "alarm_actions" {
+  description = "ARN nhận thông báo khi alarm đổi trạng thái (A6: SNS topic). Rỗng = chỉ đổi trạng thái"
+  type        = list(string)
+  default     = []
+}

@@ -181,11 +181,12 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
 - **Nhớ:** tách **CI** (build artifact) khỏi **CD** (deploy); dùng `concurrency` để tránh 2 lần apply chạy cùng lúc; artifact bất biến (cùng một image SHA chạy ở mọi môi trường).
 
 ### A5 · Blue/green deploy tự làm
-- **Làm:** `deploy-bluegreen.yml`, kích hoạt sau khi CI push image xong (hoặc chạy tay qua `workflow_dispatch` với input `image_tag`):
+- **Hướng dẫn từng bước:** [labs/A05-blue-green.md](labs/A05-blue-green.md)
+- **Làm:** logic trong `scripts/bluegreen.sh` (chạy được từ laptop), workflow `deploy-bluegreen.yml` + `rollback.yml`, kích hoạt sau khi CI push image xong (hoặc chạy tay qua `workflow_dispatch` với input `image_tag`):
   1. Đọc màu đang active (lưu ở SSM Parameter `/shipfast/dev/active_color`) → màu kia là màu **idle**.
   2. Ghi `image_tag` mới vào parameter của màu idle, rồi scale ASG idle lên `desired = 2` (hoặc chạy **instance refresh** nếu ASG idle đang chạy).
-  3. Chờ target group idle **healthy** (`aws elbv2 wait target-in-service`), rồi smoke test qua **test listener :8080** (trỏ vào TG idle) bằng `/version` và `/health`.
-  4. Chuyển traffic dần bằng **weighted forward** trên listener: 10% → chờ 3 phút, xem alarm 5xx → 50% → 100%.
+  3. Chờ target group idle **healthy**, rồi smoke test qua **listener rule theo header** `X-Target-Color: <màu>` (thay cho test listener :8080: không mở thêm port, rule tĩnh do Terraform quản lý) bằng `/health`, `/ready`, `/version`.
+  4. Chuyển traffic dần bằng **weighted forward** trên listener: 10% → ủ 3 phút (tạo traffic giả, theo dõi alarm `5xx` + `unhealthy` của màu mới, Terraform tạo ở A5) → 50% → 100%.
   5. Alarm kêu ở bất kỳ bước nào → **rollback**: trả 100% về màu cũ, scale màu idle về 0.
   6. Thành công → cập nhật `active_color`, giữ màu cũ ~15 phút để có thể rollback nhanh, sau đó scale về 0.
 - **Ranh giới Terraform ↔ Actions:** Terraform tạo hạ tầng; Actions điều khiển traffic và capacity. Dùng `lifecycle { ignore_changes = [default_action] }` cho listener và `ignore_changes = [desired_capacity]` cho ASG, để `terraform apply` sau này **không giật traffic về** cấu hình ban đầu.
@@ -194,7 +195,7 @@ EC2: không có SSH, không public IP; quản lý qua SSM Session Manager
 
 ### A6 · Hardening + observability + dọn dẹp
 - **Làm:**
-  - `modules/monitoring`: CloudWatch Agent đẩy log container lên CloudWatch Logs; alarm `HTTPCode_Target_5XX_Count`, `UnHealthyHostCount`, `TargetResponseTime` → SNS email. Đây là các alarm mà A5 dùng.
+  - `modules/monitoring`: CloudWatch Agent đẩy log container lên CloudWatch Logs; SNS topic + email, nối vào alarm 5xx/unhealthy đã tạo ở A5 (biến `alarm_actions`); thêm alarm `TargetResponseTime`, alarm RDS (CPU, free storage).
   - Tagging chuẩn qua `default_tags` (Project, Env, Owner, CostCenter).
   - RDS: backup 7 ngày, deletion protection (biến tắt được cho lab), mã hoá.
   - ALB: `drop_invalid_header_fields`, chỉ cho TLS 1.2 trở lên (nếu có HTTPS). Có thể gắn thêm WAF managed rules.

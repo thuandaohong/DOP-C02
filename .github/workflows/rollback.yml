@@ -1,0 +1,45 @@
+# =============================================================================
+# rollback.yml — Trả 100% traffic về màu trước (A5), bấm tay
+# -----------------------------------------------------------------------------
+# Chỉ tức thì khi màu trước CÒN MÁY (trong KEEP_OLD_MINUTES sau deploy).
+# Màu trước đã tắt → script báo lỗi và gợi ý chạy workflow deploy với tag cũ.
+#
+# Phối hợp với job deploy đang chờ tắt màu cũ: script đổi active_color về màu cũ
+# → bước cleanup của deploy thấy màu đó đang active → KHÔNG tắt.
+# =============================================================================
+name: rollback
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+# Group KHÁC deploy-dev: job deploy giữ group đó trong lúc chờ tắt màu cũ;
+# dùng chung thì rollback phải xếp hàng sau đúng khoảng thời gian cần rollback nhất.
+concurrency:
+  group: rollback-dev
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    runs-on: ubuntu-24.04
+    environment: dev # vẫn cần duyệt + sub environment:dev cho role apply
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Rollback
+        run: scripts/bluegreen.sh rollback
+
+      - name: Trạng thái
+        if: always()
+        run: scripts/bluegreen.sh status

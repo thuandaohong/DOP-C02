@@ -30,3 +30,13 @@ output "target_group_arn_suffixes" {
   description = "Dimension TargetGroup cho CloudWatch alarm (A6)"
   value       = { for color, tg in aws_lb_target_group.this : color => tg.arn_suffix }
 }
+
+output "alarm_names" {
+  description = "{ blue = [5xx, unhealthy], green = [...] } — scripts/bluegreen.sh theo dõi các alarm này"
+  value = {
+    for color in keys(aws_lb_target_group.this) : color => [
+      aws_cloudwatch_metric_alarm.target_5xx[color].alarm_name,
+      aws_cloudwatch_metric_alarm.unhealthy_hosts[color].alarm_name,
+    ]
+  }
+}
